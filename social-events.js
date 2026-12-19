@@ -82,11 +82,11 @@ export function ensureSocialSystems(social = null) {
 
 function reputationTier(value) {
     const n = Number(value) || 0;
-    if (n >= 82) return 'любимец аудитории';
-    if (n >= 65) return 'хорошая репутация';
-    if (n >= 45) return 'нейтральная репутация';
-    if (n >= 25) return 'спорная репутация';
-    return 'плохая репутация';
+    if (n >= 82) return 'audience favorite';
+    if (n >= 65) return 'good reputation';
+    if (n >= 45) return 'neutral reputation';
+    if (n >= 25) return 'controversial reputation';
+    return 'bad reputation';
 }
 
 export function getReputationStatus(value) { return reputationTier(value); }
@@ -107,13 +107,13 @@ export function replaceAdOffers(generated) {
         const suggested = Number(raw?.payment);
         const baseline = (220 + Math.sqrt(Math.max(1, followers)) * 45) * riskMul;
         const payment = Math.max(250, Math.round((Number.isFinite(suggested) ? suggested : baseline) / 50) * 50);
-        const brand = String(raw?.brand || `Бренд ${index + 1}`).slice(0, 80);
+        const brand = String(raw?.brand || `Brand ${index + 1}`).slice(0, 80);
         return {
             id: id('ad'), brand,
-            product: String(raw?.product || 'рекламная интеграция').slice(0, 160),
-            brief: String(raw?.brief || 'Создать органичную рекламную публикацию.').slice(0, 400),
+            product: String(raw?.product || 'ad integration').slice(0, 160),
+            brief: String(raw?.brief || 'Create a natural-looking ad post.').slice(0, 400),
             risk, platform: raw?.platform === 'instagram' ? 'instagram' : 'twitter', payment,
-            title: String(raw?.title || `${brand}: рекламная интеграция`).slice(0, 120), createdAt: Date.now(),
+            title: String(raw?.title || `${brand}: ad integration`).slice(0, 120), createdAt: Date.now(),
         };
     });
     root.advertising.offers = offers;
@@ -359,7 +359,7 @@ export function applyEventResolution(choice, classification, result) {
     const root = ensureSocialSystems();
     const e = root.storyEvents.active;
     if (!e || e.appliedAt) return null;
-    const cleanChoice = { text: String(choice?.text || '').slice(0, 1000), label: String(choice?.label || 'Свой ответ'), intent: String(classification?.intent || choice?.intent || 'custom'), tone: String(classification?.tone || 'calm'), publicness: String(classification?.publicness || 'private') };
+    const cleanChoice = { text: String(choice?.text || '').slice(0, 1000), label: String(choice?.label || 'Own reply'), intent: String(classification?.intent || choice?.intent || 'custom'), tone: String(classification?.tone || 'calm'), publicness: String(classification?.publicness || 'private') };
     const consequence = result?.rp_consequence?.summary ? {
         id: id('consequence'), source: 'story_event', visibility: e.visibility,
         actors: (result.rp_consequence.actors || e.involvedActors).map(String).slice(0, 5),
@@ -368,7 +368,7 @@ export function applyEventResolution(choice, classification, result) {
         status: 'pending', createdAt: Date.now(), eventId: e.id,
     } : null;
     e.decisions.push(cleanChoice); e.appliedAt = Date.now();
-    e.immediateResult = String(result?.immediate_result || 'Решение принято. Последствия ещё разворачиваются.').slice(0, 900);
+    e.immediateResult = String(result?.immediate_result || 'Decision made. The consequences are still unfolding.').slice(0, 900);
     e.botReactions = (result?.bot_reactions || []).slice(0, 3).map(r => ({ author: String(r.author || ''), channel: String(r.channel || 'comment'), text: String(r.text || '').slice(0, 300), sentiment: String(r.sentiment || 'neutral') }));
     e.audienceShift = {
         positive: Number(result?.audience_shift?.positive) || 0,
@@ -383,7 +383,7 @@ export function applyEventResolution(choice, classification, result) {
     })).filter(r => r.actor || r.reason);
     e.rpConsequence = consequence ? { summary: consequence.summary, urgency: consequence.urgency, actors: [...consequence.actors] } : null;
     e.nextHook = String(result?.next_hook || '').slice(0, 900);
-    e.recap = `${e.hook} Пользователь: ${cleanChoice.text}. Результат: ${e.immediateResult}`.slice(0, 1200);
+    e.recap = `${e.hook} User: ${cleanChoice.text}. Result: ${e.immediateResult}`.slice(0, 1200);
     e.state = ['resolved', 'failed'].includes(result?.arc_state) ? result.arc_state : consequence ? 'waiting_rp' : 'active';
     if (consequence) { root.rpConsequences.push(consequence); e.pendingConsequenceId = consequence.id; }
     // Ивент с решением уходит в архив в любом случае. Раньше он оставался
