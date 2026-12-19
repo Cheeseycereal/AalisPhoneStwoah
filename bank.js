@@ -1,4 +1,3 @@
-
 import { getMeta, saveMeta, getRpDateTime, stripThink } from './state.js';
 
 function genId() { return Date.now().toString(36) + Math.random().toString(36).slice(2, 7); }
@@ -121,7 +120,7 @@ export function addTransaction({ amount, label, category = 'другое', silen
     if (!amt) return null;
     const tx = {
         id: genId(), amount: amt,
-        label: String(label || '').slice(0, 60) || (amt > 0 ? 'Поступление' : 'Списание'),
+        label: String(label || '').slice(0, 60) || (amt > 0 ? 'Income' : 'Expense'),
         category: String(category || 'другое').slice(0, 24), time: Date.now(),
     };
     if (historyOnly) tx.synced = true;   // при удалении баланс не откатываем
@@ -158,14 +157,14 @@ export function takeLoan({ name, amount, months, rate = 0.18, day = 1 }) {
         ? Math.round(principal * mr * Math.pow(1 + mr, m) / (Math.pow(1 + mr, m) - 1))
         : Math.round(principal / m);
     const loan = {
-        id: genId(), name: String(name || 'Кредит').slice(0, 40),
+        id: genId(), name: String(name || 'Loan').slice(0, 40),
         principal, remaining: monthly * m, monthly, months: m, rate: r,
         day: Math.max(1, Math.min(31, parseInt(day) || 1)),
         opened: Date.now(), paidOff: false, lastPaidMonth: null,
     };
     b.loans.unshift(loan);
     // деньги приходят на баланс отдельной транзакцией
-    addTransaction({ amount: principal, label: `Кредит «${loan.name}»`, category: 'кредит', silent: true });
+    addTransaction({ amount: principal, label: `Loan "${loan.name}"`, category: 'кредит', silent: true });
     saveMeta();
     return loan;
 }
@@ -176,7 +175,7 @@ export function payLoanInstallment(id, customAmount = null) {
     if (!loan || loan.paidOff) return;
     const pay = Math.min(loan.remaining, Math.round(customAmount != null ? Number(customAmount) : loan.monthly));
     if (pay <= 0) return;
-    addTransaction({ amount: -pay, label: `Платёж по кредиту «${loan.name}»`, category: 'кредит', silent: true });
+    addTransaction({ amount: -pay, label: `Loan payment "${loan.name}"`, category: 'кредит', silent: true });
     loan.remaining -= pay;
     loan.lastPaidMonth = currentYearMonth();
     if (loan.remaining <= 0) { loan.remaining = 0; loan.paidOff = true; }
@@ -200,7 +199,7 @@ export function monthlyLoanPayment() {
 export function addRecurring({ name, amount, day, category = 'подписка' }) {
     const b = getBank();
     const rec = {
-        id: genId(), name: String(name || '').slice(0, 40) || 'Платёж',
+        id: genId(), name: String(name || '').slice(0, 40) || 'Payment',
         amount: Math.abs(Math.round(Number(amount) || 0)),
         day: Math.max(1, Math.min(31, parseInt(day) || 1)),
         category: String(category || 'подписка').slice(0, 24), lastPaidMonth: null,
@@ -296,7 +295,7 @@ export function getBankSummaryLine() {
 // ── Одна компактная строка-правило для директивы (инжектится только если банк активен) ──
 export function bankInjectRule() {
     if (!bankActive()) return '';
-    return `[BANK] {{user}}'s phone has a bank app. If in THIS reply the story makes {{user}} spend or receive money (buys something, gets paid, someone transfers their cash), append a hidden comment at the END: <!--tel:bank:{"amount":-500,"label":"что купила"}--> (negative = spent, positive = received; amount is a number, no currency sign). One tag per transaction. This INCLUDES bank notification SMS: if you send {{user}} an SMS from a bank about money credited/debited, the tel:bank tag with the same amount is MANDATORY alongside it — the SMS alone does not move money in the app. Do NOT tag hypothetical or other characters' money — only {{user}}'s real transactions.`;
+    return `[BANK] {{user}}'s phone has a bank app. If in THIS reply the story makes {{user}} spend or receive money (buys something, gets paid, someone transfers their cash), append a hidden comment at the END: <!--tel:bank:{"amount":-500,"label":"what they bought"}--> (negative = spent, positive = received; amount is a number, no currency sign). One tag per transaction. This INCLUDES bank notification SMS: if you send {{user}} an SMS from a bank about money credited/debited, the tel:bank tag with the same amount is MANDATORY alongside it — the SMS alone does not move money in the app. Do NOT tag hypothetical or other characters' money — only {{user}}'s real transactions.`;
 }
 
 // ── Харвест тегов tel:bank + банковских СМС из чата ──
@@ -422,7 +421,7 @@ function parseBankSms(smsJson) {
     else if (SPEND_RE.test(text)) sign = -1;
     if (!sign) return null;
     // Метка: кусок текста без суммы, коротко
-    const label = text.replace(AMOUNT_RE, '').replace(/\s+/g, ' ').trim().slice(0, 50) || (sign < 0 ? 'Списание (смс банка)' : 'Пополнение (смс банка)');
+    const label = text.replace(AMOUNT_RE, '').replace(/\s+/g, ' ').trim().slice(0, 50) || (sign < 0 ? 'Expense (bank SMS)' : 'Deposit (bank SMS)');
     return { amount: sign * amount, label, category: 'смс банка' };
 }
 
@@ -564,7 +563,7 @@ export function harvestBankTags() {
             if (!j || typeof j.amount === 'undefined' || !Number(j.amount)) continue;
             const tx = addTransaction({
                 amount: Number(j.amount) || 0,
-                label: j.label || j.text || 'Из ролевой',
+                label: j.label || j.text || 'From the roleplay',
                 category: j.category || 'ролевая',
                 silent: true,
                 // Ту же сумму телефон мог списать сам (заказ в магазине,
