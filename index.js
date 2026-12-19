@@ -454,7 +454,7 @@ function setupSettingsPanel() {
     // Полный сброс: настройки + данные текущего чата
     $('#gp-factory-reset').on('click', async function () {
         if (!confirm('Reset EVERYTHING to factory state?\n\nThis wipes the extension settings (theme, prompts, profiles) AND the phone data in this chat.\n\nData in other chats stays. Clear it there with the same button.')) return;
-        if (!confirm('Точно? Отменить это будет нельзя.')) return;
+        if (!confirm('Are you sure? This cannot be undone.')) return;
         const alsoChat = confirm('Also remove the traces from the chat history itself?\n\nThis deletes the service lines ("World event") and the hidden phone tags from messages. Without it, contacts and conversations come back on the next scan.\n\nThe roleplay messages themselves are not affected.');
         factoryReset({ settings: true, chatData: true });
         if (alsoChat) await wipePhoneTraces();
