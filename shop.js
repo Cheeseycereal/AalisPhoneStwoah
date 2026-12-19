@@ -1,4 +1,3 @@
-
 import { getMeta, saveMeta, getRpDateTime, rpTimeTagged } from './state.js';
 import { generateShopContent, logSocialToChat, getUserName, generateCourier, generateCourierReply } from './social.js';
 import { addTransaction, getBank, fmtMoney } from './bank.js';
@@ -8,18 +7,18 @@ function genId() { return Date.now().toString(36) + Math.random().toString(36).s
 
 // Категории (иконки FontAwesome). hint — подсказка модели про ассортимент.
 export const SHOP_CATS = [
-    { id: 'food', name: 'Доставка еды', icon: 'fa-burger', hint: 'Restaurants / food delivery: dishes, cuisines, combos, desserts.' },
-    { id: 'grocery', name: 'Продукты', icon: 'fa-basket-shopping', hint: 'Grocery / supermarket goods and everyday products.' },
-    { id: 'clothes', name: 'Одежда', icon: 'fa-shirt', hint: 'Clothing stores: dresses, outerwear, shoes, accessories — fitting local fashion.' },
-    { id: 'beauty', name: 'Косметика', icon: 'fa-spray-can-sparkles', hint: 'Cosmetics / beauty: makeup, skincare, perfume, haircare.' },
-    { id: 'kids', name: 'Детские товары', icon: 'fa-baby-carriage', hint: 'Baby & kids goods: clothes, toys, strollers, care products, nursery.' },
-    { id: 'tech', name: 'Бытовая техника', icon: 'fa-blender', hint: 'Home appliances and electronics (fridges, phones, gadgets).' },
-    { id: 'jewelry', name: 'Ювелирка', icon: 'fa-gem', hint: 'Jewelry: rings, necklaces, earrings, luxury watches.' },
-    { id: 'furniture', name: 'Мебель', icon: 'fa-couch', hint: 'Furniture: sofas, beds, tables, storage.' },
-    { id: 'home', name: 'Товары для дома', icon: 'fa-house-chimney', hint: 'Home goods, decor, kitchenware, textiles.' },
-    { id: 'adult', name: 'Секс-шоп', icon: 'fa-fire', hint: 'Adult store — toys, lingerie, NSFW items. Be explicit and tasteful, do not sanitize.' },
-    { id: 'hotels', name: 'Отели', icon: 'fa-hotel', hint: 'Hotels — each "store" is a hotel, items are room types per night with prices.' },
-    { id: 'travel', name: 'Тур-агенство', icon: 'fa-plane', hint: 'Travel agency — each "store" is an operator, items are tour packages/trips with prices.' },
+    { id: 'food', name: 'Food delivery', icon: 'fa-burger', hint: 'Restaurants / food delivery: dishes, cuisines, combos, desserts.' },
+    { id: 'grocery', name: 'Groceries', icon: 'fa-basket-shopping', hint: 'Grocery / supermarket goods and everyday products.' },
+    { id: 'clothes', name: 'Clothes', icon: 'fa-shirt', hint: 'Clothing stores: dresses, outerwear, shoes, accessories — fitting local fashion.' },
+    { id: 'beauty', name: 'Beauty', icon: 'fa-spray-can-sparkles', hint: 'Cosmetics / beauty: makeup, skincare, perfume, haircare.' },
+    { id: 'kids', name: 'Kids', icon: 'fa-baby-carriage', hint: 'Baby & kids goods: clothes, toys, strollers, care products, nursery.' },
+    { id: 'tech', name: 'Home appliances', icon: 'fa-blender', hint: 'Home appliances and electronics (fridges, phones, gadgets).' },
+    { id: 'jewelry', name: 'Jewelry', icon: 'fa-gem', hint: 'Jewelry: rings, necklaces, earrings, luxury watches.' },
+    { id: 'furniture', name: 'Furniture', icon: 'fa-couch', hint: 'Furniture: sofas, beds, tables, storage.' },
+    { id: 'home', name: 'Home goods', icon: 'fa-house-chimney', hint: 'Home goods, decor, kitchenware, textiles.' },
+    { id: 'adult', name: 'Adult store', icon: 'fa-fire', hint: 'Adult store — toys, lingerie, NSFW items. Be explicit and tasteful, do not sanitize.' },
+    { id: 'hotels', name: 'Hotels', icon: 'fa-hotel', hint: 'Hotels — each "store" is a hotel, items are room types per night with prices.' },
+    { id: 'travel', name: 'Travel agency', icon: 'fa-plane', hint: 'Travel agency — each "store" is an operator, items are tour packages/trips with prices.' },
 ];
 
 // Кастомные категории юзера (per-chat): «пропиши какой магазин нужен»
@@ -77,14 +76,14 @@ export function generateCategory(catId, onStatus) {
 
 async function _generateCategory(catId, onStatus) {
     const cat = catById(catId);
-    if (!cat) throw new Error('Неизвестная категория');
-    onStatus?.('Загружаю каталог...');
+    if (!cat) throw new Error('Unknown category');
+    onStatus?.('Loading the catalog...');
     const currency = getBank().currency;
     const arr = await generateShopContent(cat.name, cat.hint, currency);
-    if (!Array.isArray(arr) || arr.length === 0) throw new Error('Каталог не сгенерировался — попробуй ещё раз');
+    if (!Array.isArray(arr) || arr.length === 0) throw new Error('The catalog failed to generate. Try again');
     const stores = arr.map(st => ({
         id: genId(),
-        name: String(st.store || 'Магазин').slice(0, 50),
+        name: String(st.store || 'Store').slice(0, 50),
         items: (Array.isArray(st.items) ? st.items : []).filter(it => it && it.name).slice(0, 10).map(it => ({
             id: genId(),
             name: String(it.name).slice(0, 70),
@@ -92,7 +91,7 @@ async function _generateCategory(catId, onStatus) {
             desc: String(it.desc || '').slice(0, 160),
         })),
     })).filter(st => st.items.length > 0);
-    if (stores.length === 0) throw new Error('Пустой каталог');
+    if (stores.length === 0) throw new Error('Empty catalog');
     getShop().cats[catId] = { stores, at: Date.now() };
     saveMeta();
     return stores;
@@ -121,7 +120,7 @@ export function buyItem(catId, storeId, itemId) {
         open.price += item.price;
         saveMeta();
         try {
-            logSocialToChat(`${getUserName()} добавляет «${item.name}» (${store.name}) к заказу за ${fmtMoney(item.price)}`);
+            logSocialToChat(`${getUserName()} adds "${item.name}" (${store.name}) to the order for ${fmtMoney(item.price)}`);
         } catch (e) { /* ignore */ }
         return { ...open, merged: true };
     }
@@ -142,8 +141,8 @@ export function buyItem(catId, storeId, itemId) {
 
     // Событие для ролевой (скрытая строка в чат, уважает настройку журнала)
     try {
-        const verb = catId === 'hotels' ? 'бронирует' : (catId === 'travel' ? 'оформляет тур' : 'заказывает');
-        logSocialToChat(`${getUserName()} ${verb} «${item.name}» (${store.name}) за ${fmtMoney(item.price)}`);
+        const verb = catId === 'hotels' ? 'books' : (catId === 'travel' ? 'books the trip' : 'orders');
+        logSocialToChat(`${getUserName()} ${verb} "${item.name}" (${store.name}) for ${fmtMoney(item.price)}`);
     } catch (e) { /* ignore */ }
     return order;
 }
@@ -199,14 +198,14 @@ export function fmtEta(min) {
     const en = lang() === 'en';
     if (min < 60) {
         const m = Math.max(5, Math.round(min / 5) * 5);
-        return en ? `~${m} min` : `~${m} мин`;
+        return `~${m} min`;
     }
     if (min < 1440) {
         const h = Math.round(min / 60);
-        return en ? `~${h} h` : `~${h} ${h === 1 ? 'час' : h < 5 ? 'часа' : 'часов'}`;
+        return `~${h} h`;
     }
     const d = Math.round(min / 1440);
-    return en ? `~${d} d` : `~${d} ${d === 1 ? 'день' : d < 5 ? 'дня' : 'дней'}`;
+    return `~${d} d`;
 }
 
 // Доля пройденного пути 0..1. Берём максимум из двух шкал: RP-время
@@ -266,8 +265,8 @@ export function advanceOrders() {
         events.push({ order: o, stage: next });
         if (next === 'done') {
             try {
-                const who = o.courier?.name ? `Курьер ${o.courier.name}` : 'Курьер';
-                logSocialToChat(`${who} доставил ${getUserName()} заказ «${o.item}» (${o.store})`);
+                const who = o.courier?.name ? `Courier ${o.courier.name}` : 'The courier';
+                logSocialToChat(`${who} delivered ${getUserName()}'s order "${o.item}" (${o.store})`);
             } catch (e) { /* ignore */ }
         }
     }
@@ -328,7 +327,7 @@ export async function writeToCourier(orderId, text) {
     o.chat.push({ text: text.slice(0, 500), ts: Date.now(), user: true });
     saveMeta();
     try {
-        logSocialToChat(`${getUserName()} пишет курьеру ${o.courier.name}: «${text}»`);
+        logSocialToChat(`${getUserName()} messages courier ${o.courier.name}: "${text}"`);
     } catch (e) { /* ignore */ }
     const reply = await generateCourierReply(o, o.courier, o.chat, text);
     const cur = findOrder(orderId);
