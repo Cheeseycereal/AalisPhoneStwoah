@@ -585,8 +585,21 @@ export function isPhoneOpen() {
     return document.getElementById('gp-overlay')?.classList.contains('gp-open') || false;
 }
 
+// The collapsed-phone safety net below writes inline sizes onto the overlay and the
+// phone. They must never outlive the open that wrote them, so every open and close
+// starts by wiping them (before, one misfire left the overlay stuck on screen).
+function clearForcedLayout() {
+    const ov = document.getElementById('gp-overlay');
+    const ph = document.getElementById('gp-phone');
+    if (ov) ['position', 'top', 'left', 'width', 'height', 'display'].forEach(p => ov.style.removeProperty(p));
+    if (ph) ['width', 'height', 'max-height', 'border-radius'].forEach(p => ph.style.removeProperty(p));
+}
+
+let _layoutCheckTimer = null;
+
 export function openPhone(threadKey = null) {
     createPhone();
+    clearForcedLayout();
     applySkin();
     const ov = document.getElementById('gp-overlay');
     ov.classList.add('gp-open');
@@ -605,22 +618,35 @@ export function openPhone(threadKey = null) {
     if (clockTimer) clearInterval(clockTimer);
     clockTimer = setInterval(tickClock, 20000);
 
-    // Страховка от «белой полосы»: если корпус телефона схлопнулся
-    // (старый Safari без inset/dvh, контейнер-квирки ST 1.18) —
-    // принудительно растягиваем инлайн-стилями на весь экран.
-    setTimeout(() => {
+    // Safety net against the "white strip" on old Safari: if the phone body has really
+    // collapsed, give it explicit sizes. Fullscreen is only ever forced on a phone-sized
+    // viewport, where the stylesheet already makes it fullscreen. On a bigger screen the
+    // phone stays a floating phone, and the check does nothing at all if the phone was
+    // closed again before it ran (a closed phone measures 0x0, which used to look like
+    // a collapse and popped the phone back open fullscreen).
+    if (_layoutCheckTimer) clearTimeout(_layoutCheckTimer);
+    _layoutCheckTimer = setTimeout(() => {
+        _layoutCheckTimer = null;
         try {
+            if (!isPhoneOpen()) return;
             const ph = document.getElementById('gp-phone');
             if (!ph) return;
             const r = ph.getBoundingClientRect();
-            if (r.height < 200 || r.width < 200) {
-                console.warn(`[GlassPhone] Phone collapsed (${Math.round(r.width)}x${Math.round(r.height)}) — forcing fullscreen fallback`);
+            if (r.height >= 200 && r.width >= 200) return;
+            const vw = window.innerWidth, vh = window.innerHeight;
+            console.warn(`[GlassPhone] Phone collapsed (${Math.round(r.width)}x${Math.round(r.height)}) on a ${vw}x${vh} viewport`);
+            if (vw <= 600) {
                 Object.assign(ov.style, {
                     position: 'fixed', top: '0', left: '0',
-                    width: '100vw', height: '100vh', display: 'flex',
+                    width: '100vw', height: '100vh',
                 });
                 Object.assign(ph.style, {
                     width: '100vw', height: '100vh', maxHeight: 'none', borderRadius: '0',
+                });
+            } else {
+                Object.assign(ph.style, {
+                    width: `${Math.min(384, Math.round(vw * 0.94))}px`,
+                    height: `${Math.min(768, Math.round(vh * 0.92))}px`,
                 });
             }
         } catch (e) { /* ignore */ }
@@ -634,6 +660,8 @@ export function closePhone() {
     try { captureDrafts(document.getElementById('gp-screen')); } catch (e) { /* ignore */ }
     const ov = document.getElementById('gp-overlay');
     if (ov) ov.classList.remove('gp-open');
+    if (_layoutCheckTimer) { clearTimeout(_layoutCheckTimer); _layoutCheckTimer = null; }
+    clearForcedLayout();
     if (clockTimer) { clearInterval(clockTimer); clockTimer = null; }
 }
 
