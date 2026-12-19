@@ -45,11 +45,11 @@ export function buildReport(limit = 12) {
     try {
         const ctx = SillyTavern.getContext();
         head.push(`ST ${ctx?.version || '?'} · main API: ${ctx?.mainApi || '?'}`);
-        head.push(`чат: ${(ctx?.chat || []).length} сообщений`);
+        head.push(`chat: ${(ctx?.chat || []).length} messages`);
     } catch (e) { /* ignore */ }
     const lines = getLogEntries(limit).map(e => {
         const mark = { req: '→', ok: '✓', fail: '✕', act: '·', img: '◧' }[e.kind] || '·';
         return `${e.t} ${mark} ${e.what}${e.details ? ` — ${e.details}` : ''}`;
     });
-    return `${head.join(' · ')}\n\n${lines.join('\n') || 'записей пока нет'}`;
+    return `${head.join(' · ')}\n\n${lines.join('\n') || 'no entries yet'}`;
 }
