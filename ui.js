@@ -749,7 +749,7 @@ function setHtmlKeepScroll(screen, selector, html) {
 function compactNum(value) {
     const n = Number(value) || 0;
     if (n >= 1000000) return `${(n / 1000000).toFixed(n >= 10000000 ? 0 : 1)}м`;
-    if (n >= 1000) return `${(n / 1000).toFixed(n >= 10000 ? 0 : 1)}к`;
+    if (n >= 1000) return `${(n / 1000).toFixed(n >= 10000 ? 0 : 1)}k`;
     return String(n);
 }
 
@@ -802,8 +802,8 @@ function socialImpactToast(platform, post, addedComments = 0, addedFeed = 0) {
     const names = [...new Set(contacts.map(r => r.author).filter(Boolean))].slice(0, 2);
     const delta = Number(p.followerDelta) || 0;
     const reaction = names.length ? `${names.join(' и ')} отреагировали` : `${addedComments} новых реакций`;
-    const feed = addedFeed > 0 ? ` · лента +${addedFeed}` : '';
-    toast(`${p.label}: ${reaction} · охват ${compactNum(p.reach)} · ${delta >= 0 ? '+' : ''}${delta} подписчиков${feed}`,
+    const feed = addedFeed > 0 ? ` · feed +${addedFeed}` : '';
+    toast(`${p.label}: ${reaction} · reach ${compactNum(p.reach)} · ${delta >= 0 ? '+' : ''}${delta} followers${feed}`,
         platform === 'twitter' ? 'fa-x-twitter' : 'fa-instagram');
 }
 
@@ -895,12 +895,12 @@ function renderSocialHub(screen) {
         ${event ? `<button class="gp-iconbtn gp-event-pulse" data-open-story title="Сюжетный поворот">${ic('fa-wand-sparkles')}</button>` : ''}
     </div><div class="gp-feed gp-social-hub">
         <div class="gp-profile-grid">
-            <div class="gp-profile-card"><div>${brand('fa-x-twitter')} Twitter</div><b>${compactNum(s.socialProfiles.twitter.followers)}</b><span>подписчиков · ${esc(repLabelOf(s, 'twitter'))}</span></div>
-            <div class="gp-profile-card"><div>${brand('fa-instagram')} Instagram</div><b>${compactNum(s.socialProfiles.instagram.followers)}</b><span>подписчиков · ${esc(repLabelOf(s, 'instagram'))}</span></div>
+            <div class="gp-profile-card"><div>${brand('fa-x-twitter')} Twitter</div><b>${compactNum(s.socialProfiles.twitter.followers)}</b><span>followers · ${esc(repLabelOf(s, 'twitter'))}</span></div>
+            <div class="gp-profile-card"><div>${brand('fa-instagram')} Instagram</div><b>${compactNum(s.socialProfiles.instagram.followers)}</b><span>followers · ${esc(repLabelOf(s, 'instagram'))}</span></div>
         </div>
         <section class="gp-social-section gp-ad-section"><h3>${ic('fa-star')} Рекламные предложения</h3>
             ${ads.active
-                ? `<div class="gp-ad-active"><b>${esc(ads.active.brand)} · ${ads.active.platform === 'twitter' ? 'Twitter' : 'Instagram'}</b><span>${esc(ads.active.product)}</span><small>${ads.active.state === 'published' ? `Публикация размещена · ожидается подсчёт реакции и выплата ${fmtMoney(ads.active.payment)}` : `Следующая публикация в этой соцсети станет рекламной · ${fmtMoney(ads.active.payment)}`}</small></div>`
+                ? `<div class="gp-ad-active"><b>${esc(ads.active.brand)} · ${ads.active.platform === 'twitter' ? 'Twitter' : 'Instagram'}</b><span>${esc(ads.active.product)}</span><small>${ads.active.state === 'published' ? `Posted · reactions are being counted, payout ${fmtMoney(ads.active.payment)} pending` : `Your next post on this network will be the ad · ${fmtMoney(ads.active.payment)}`}</small></div>`
                 : `${(ads.offers || []).length
                     ? (ads.offers || []).map(a => `<div class="gp-ad-card gp-ad-${esc(a.risk)}"><div><b>${esc(a.title)}</b><span>${esc(a.product)}</span><small>${esc(a.brief)} · ${fmtMoney(a.payment)}</small></div><div class="gp-ad-actions"><button class="gp-ad-accept" data-ad-accept="${esc(a.id)}">${ic('fa-check')} Взять</button><button class="gp-ad-decline" data-ad-decline="${esc(a.id)}" title="Отклонить">${ic('fa-xmark')}</button></div></div>`).join('')
                     : `<div class="gp-event-empty"><b>Предложений пока нет</b><span>Запроси свежие интеграции — модель подберёт бренды, товары и оплату под сеттинг текущей ролевой.</span></div>`}
@@ -1005,7 +1005,7 @@ function renderStoryEvent(screen) {
         loading.className = 'gp-story-loading';
         loading.innerHTML = `<div>${ic('fa-spinner fa-spin')}</div><b>История меняется…</b><span>Ждём итог и последствия выбранного ответа</span>`;
         screen.appendChild(loading);
-        try { const outcome = await resolveStoryEvent(choice); if (outcome) { await logSocialToChat(`[Сюжетный поворот из соцсети] ${event.hook} ${getUserName()}: «${outcome.choice.text}». Результат: ${outcome.event.immediateResult}`); updatePhoneInjection(); toast('Выбор изменил историю', 'fa-wand-sparkles'); selectedStoryEventId = outcome.event.id; currentScreen = 'storyresult'; } }
+        try { const outcome = await resolveStoryEvent(choice); if (outcome) { await logSocialToChat(`[Story twist from socials] ${event.hook} ${getUserName()}: "${outcome.choice.text}". Result: ${outcome.event.immediateResult}`); updatePhoneInjection(); toast('Выбор изменил историю', 'fa-wand-sparkles'); selectedStoryEventId = outcome.event.id; currentScreen = 'storyresult'; } }
         catch (e) { console.error('[GlassPhone] story event failed:', e); toast('Не удалось продолжить событие', 'fa-circle-exclamation'); }
         finally { genBusy = false; render(); }
     };
@@ -1575,7 +1575,7 @@ function renderAppearance(screen) {
         toast('Настройки темы сброшены', 'fa-rotate-left');
     });
     screen.querySelector('#gp-save-preset')?.addEventListener('click', () => {
-        const name = prompt('Название пресета:', `Мой ${THEME_INFO.find(x => x.id === skin)?.name || 'стиль'}`)?.trim();
+        const name = prompt('Название пресета:', `My ${THEME_INFO.find(x => x.id === skin)?.name || 'style'}`)?.trim();
         if (!name) return;
         const st = getSettings();
         st.themePresets.push({
@@ -1584,7 +1584,7 @@ function renderAppearance(screen) {
         });
         saveSettingsDebounced();
         renderAppearance(screen);
-        toast(`Пресет «${name.slice(0, 32)}» сохранён`, 'fa-bookmark');
+        toast(`Preset "${name.slice(0, 32)}" saved`, 'fa-bookmark');
     });
     screen.querySelectorAll('[data-preset]').forEach(el => el.addEventListener('click', e => {
         if (e.target.closest('[data-delete-preset]')) return;
@@ -1596,7 +1596,7 @@ function renderAppearance(screen) {
         saveSettingsDebounced();
         applySkin();
         renderAppearance(screen);
-        toast(`Пресет «${p.name}» применён`, 'fa-wand-magic-sparkles');
+        toast(`Preset "${p.name}" applied`, 'fa-wand-magic-sparkles');
     }));
     screen.querySelectorAll('[data-delete-preset]').forEach(el => el.addEventListener('click', e => {
         e.stopPropagation();
@@ -1721,13 +1721,13 @@ function renderList(screen) {
 // ── Экран треда ──
 // ── Реакции на сообщения (как в ТГ, но FontAwesome — без стандартных эмодзи) ──
 const REACTIONS = [
-    { id: 'heart', icon: 'fa-heart', ru: 'сердечко' },
-    { id: 'like', icon: 'fa-thumbs-up', ru: 'лайк' },
-    { id: 'laugh', icon: 'fa-face-laugh-squint', ru: 'смех' },
-    { id: 'wow', icon: 'fa-face-surprise', ru: 'вау' },
-    { id: 'sad', icon: 'fa-face-sad-tear', ru: 'грусть' },
-    { id: 'angry', icon: 'fa-face-angry', ru: 'злость' },
-    { id: 'fire', icon: 'fa-fire', ru: 'огонь' },
+    { id: 'heart', icon: 'fa-heart', en: 'heart' },
+    { id: 'like', icon: 'fa-thumbs-up', en: 'like' },
+    { id: 'laugh', icon: 'fa-face-laugh-squint', en: 'laugh' },
+    { id: 'wow', icon: 'fa-face-surprise', en: 'wow' },
+    { id: 'sad', icon: 'fa-face-sad-tear', en: 'sad' },
+    { id: 'angry', icon: 'fa-face-angry', en: 'angry' },
+    { id: 'fire', icon: 'fa-fire', en: 'fire' },
 ];
 let _reactPickerFor = null; // mi сообщения с открытым пикером
 let _reactPickerKey = null; // тред пикера (чтобы mi не «переехал» в другой чат)
@@ -1738,7 +1738,7 @@ async function rewriteSmsTag(m, t, mutate) {
     try {
         const ctx = SillyTavern.getContext();
         const chatMsg = ctx?.chat?.[m.idx];
-        if (!chatMsg) { logFail('перезапись тега', `нет сообщения #${m.idx}`); return false; }
+        if (!chatMsg) { logFail('tag rewrite', `no message #${m.idx}`); return false; }
         // Позиция тега: сначала по точному тексту (индексы из scanChat посчитаны
         // по stripThink-версии и смещены, если модель писала в <think>),
         // затем — по сохранённым индексам как запасной вариант
@@ -1750,17 +1750,17 @@ async function rewriteSmsTag(m, t, mutate) {
         if (start === -1 && Number.isInteger(m.tagStart) && Number.isInteger(m.tagEnd)) {
             start = m.tagStart; end = m.tagEnd;
         }
-        if (start === -1) { logFail('перезапись тега', 'тег не найден в сообщении (правка/свайп?)'); return false; }
+        if (start === -1) { logFail('tag rewrite', 'tag not found in the message (edit/swipe?)'); return false; }
         const tag = chatMsg.mes.slice(start, end);
         const re = m.dir === 'out'
             ? /<!--\s*tel:out:(\{[\s\S]*?\})\s*-->/i
             : /<!--\s*tel:sms:(\{[\s\S]*?\})\s*-->/i;
         const jm = tag.match(re);
-        if (!jm) { logFail('перезапись тега', `по позиции не тег: «${String(tag).slice(0, 40)}»`); return false; }
+        if (!jm) { logFail('tag rewrite', `not a tag at that position: "${String(tag).slice(0, 40)}"`); return false; }
         let j = null;
         try { j = JSON.parse(jm[1]); } catch (e) { /* битый JSON от модели — соберём заново */ }
         if (!j) {
-            if (m.dir === 'out') { logFail('перезапись тега', 'битый JSON в своём маркере'); return false; }
+            if (m.dir === 'out') { logFail('tag rewrite', 'broken JSON in its own marker'); return false; }
             j = { from: m.from, text: m.text || '' };
             if (t?.isGroup) j.chat = t.name;
             if (m.photoDesc) j.photo = m.photoDesc;
@@ -1776,11 +1776,11 @@ async function rewriteSmsTag(m, t, mutate) {
         // как «ещё не готово». Сбрасываем явно.
         invalidateChatCache();
         await saveChatConditional();
-        logOk('перезапись тега', `${kind} #${m.idx}`);
+        logOk('tag rewrite', `${kind} #${m.idx}`);
         return true;
     } catch (e) {
         console.warn('[GlassPhone] rewriteSmsTag failed:', e);
-        logFail('перезапись тега', String(e?.message || e));
+        logFail('tag rewrite', String(e?.message || e));
         return false;
     }
 }
@@ -1872,7 +1872,7 @@ function renderThread(screen) {
         const reaction = m.react ? REACTIONS.find(r => r.id === m.react) : null;
         const reactChip = reaction ? `<span class="gp-react-chip">${ic(reaction.icon)}</span>` : '';
         const picker = (_reactPickerFor === mi && _reactPickerKey === t.key)
-            ? `<div class="gp-react-picker">${REACTIONS.map(r => `<button data-react="${r.id}" data-react-mi="${mi}" class="${m.react === r.id ? 'gp-selected' : ''}" title="${r.ru}">${ic(r.icon)}</button>`).join('')}</div>` : '';
+            ? `<div class="gp-react-picker">${REACTIONS.map(r => `<button data-react="${r.id}" data-react-mi="${mi}" class="${m.react === r.id ? 'gp-selected' : ''}" title="${r.en}">${ic(r.icon)}</button>`).join('')}</div>` : '';
         // Статус только на самом последнем «своём» сообщении треда, и не пока
         // идёт печатание (точки сами по себе уже говорят «увидели, отвечают»)
         let statusLabel = '';
@@ -1986,13 +1986,13 @@ function renderThread(screen) {
     });
     screen.querySelector('#gp-sms-block')?.addEventListener('click', () => {
         if (blocked) {
-            if (!confirm(`Разблокировать SMS от «${t.name}»?`)) return;
+            if (!confirm(`Unblock SMS from "${t.name}"?`)) return;
             unblockSmsContact(t.key);
-            toast(`SMS от «${t.name}» разблокированы`, 'fa-lock-open');
+            toast(`SMS from "${t.name}" unblocked`, 'fa-lock-open');
         } else {
-            if (!confirm(`Заблокировать SMS от «${t.name}»? Новые сообщения не будут попадать в телефон.`)) return;
+            if (!confirm(`Block SMS from "${t.name}"? New messages will not reach the phone.`)) return;
             blockSmsContact(t.key);
-            toast(`SMS от «${t.name}» заблокированы`, 'fa-ban');
+            toast(`SMS from "${t.name}" blocked`, 'fa-ban');
         }
         updatePhoneInjection();
         render();
@@ -2071,12 +2071,12 @@ function renderThread(screen) {
             updateGroupMembers(t.key, left);
             // Ролевая должна знать: человека убрали из чата, а не он сам ушёл
             try {
-                logSocialToChat(`${getUserName()} убирает из группового чата «${t.name}»: ${gone.join(', ')}`);
+                logSocialToChat(`${getUserName()} removes people from the group chat "${t.name}": ${gone.join(', ')}`);
             } catch (e) { /* ignore */ }
             updatePhoneInjection();
             close();
             render();
-            toast(`Убрали: ${gone.join(', ')}`, 'fa-user-minus');
+            toast(`Removed: ${gone.join(', ')}`, 'fa-user-minus');
         });
     });
 
@@ -2114,13 +2114,13 @@ function renderThread(screen) {
             updateGroupMembers(t.key, newMembers);
             overlay.remove();
             updatePhoneInjection();
-            toast(`Добавлено: ${selected.join(', ')}`, 'fa-user-plus');
+            toast(`Added: ${selected.join(', ')}`, 'fa-user-plus');
             render();
         });
     });
 
     screen.querySelector('#gp-del')?.addEventListener('click', () => {
-        if (!confirm(`Удалить ${t.isGroup ? 'групповой чат' : 'контакт'} «${t.name}» из телефона?\n(Сообщения в самом чате останутся.)`)) return;
+        if (!confirm(`Delete the ${t.isGroup ? 'group chat' : 'contact'} "${t.name}" from the phone?\n(The messages in the chat itself stay.)`)) return;
         if (t.isGroup) delGroup(t.key);
         else hideContact(t.key);
         currentScreen = 'list';
@@ -2161,7 +2161,7 @@ function renderThread(screen) {
         if (!m || !r) return;
         const removing = m.react === r.id;
         _reactPickerFor = null;
-        logAct('реакция', `${removing ? 'снять' : r.id} · ${m.dir === 'in' ? 'входящее' : 'своё'} #${m.idx}`);
+        logAct('reaction', `${removing ? 'remove' : r.id} · ${m.dir === 'in' ? 'incoming' : 'own'} #${m.idx}`);
         const ok = await rewriteSmsTag(m, t, (j) => {
             if (removing) delete j.react;
             else j.react = r.id;
@@ -2174,7 +2174,7 @@ function renderThread(screen) {
         m.react = removing ? null : r.id; // мгновенно, до перескана
         // В журнал — только НОВАЯ реакция на чужое сообщение (снятие — шум)
         if (!removing && m.dir === 'in') {
-            logSocialToChat(`${getUserName()} ставит реакцию «${r.ru}» на сообщение ${m.from || t.name}: «${String(m.text || (m.photoDesc ? 'фото' : m.voice ? 'голосовое' : '')).slice(0, 80)}»`, { priv: true });
+            logSocialToChat(`${getUserName()} reacts with "${r.en}" to ${m.from || t.name}'s message: "${String(m.text || (m.photoDesc ? 'photo' : m.voice ? 'voice message' : '')).slice(0, 80)}"`, { priv: true });
         }
         applyChatHiding();
         render();
@@ -2221,7 +2221,7 @@ function renderThread(screen) {
                 m.img = src;              // мгновенно, до пересканирования
                 toast('Фото готово', 'fa-image');
             } else {
-                logFail('ММС-фото', 'тег не найден — картинка не сохранена');
+                logFail('MMS photo', 'tag not found, the image was not saved');
                 toast('Фото сгенерилось, но не привязалось к сообщению', 'fa-circle-exclamation');
             }
         } catch (err) {
@@ -2250,7 +2250,7 @@ function renderThread(screen) {
         const msg = t.messages[mi];
         if (!msg) return;
         if (!confirm('Удалить это сообщение? Оно уйдёт и из истории чата.')) return;
-        logAct('удаление смс', `${msg.dir === 'in' ? 'входящее' : 'своё'} #${msg.idx}`);
+        logAct('SMS delete', `${msg.dir === 'in' ? 'incoming' : 'own'} #${msg.idx}`);
         const ok = await deleteSmsFromChat(msg);
         if (!ok) { render(); return; }
         _reactPickerFor = null;
@@ -2520,8 +2520,8 @@ function renderTw(screen) {
         clearDraft('gp-tw-input');
         const userPost = postTweet(v);
         const ad = attachActiveAd('twitter', userPost);
-        if (ad) toast(`Реклама ${ad.brand} опубликована`, 'fa-star');
-        logSocialToChat(`${getUserName()} публикует твит: «${v}»`); // в историю чата (память/саммарайз)
+        if (ad) toast(`Ad for ${ad.brand} published`, 'fa-star');
+        logSocialToChat(`${getUserName()} posts a tweet: "${v}"`); // в историю чата (память/саммарайз)
         updatePhoneInjection(); // персонажи «видят» твит юзера
         
         genBusy = true;
@@ -2531,7 +2531,7 @@ function renderTw(screen) {
             const addedFeed = await generateTweetFeed();
             const addedComments = await generateTweetComments(userPost);
             updatePhoneInjection();
-            logNewReplies('твитом', userPost.text, userPost.replies, before);
+            logNewReplies('tweet', userPost.text, userPost.replies, before);
             await finalizeSocialPost('twitter', userPost, { addedComments, addedFeed });
         } catch (e) {
             console.error('[GlassPhone] tw feed auto-gen failed:', e);
@@ -2549,7 +2549,7 @@ function renderTw(screen) {
         genBusy = true; render();
         try {
             const n = await generateTweetFeed();
-            logFeedDigest('лента твиттера', getTweets().filter(t => t.ak !== 'user').slice(0, n));
+            logFeedDigest('Twitter feed', getTweets().filter(t => t.ak !== 'user').slice(0, n));
             toast(n > 0 ? `Новых твитов: ${n}` : 'Не получилось — попробуй ещё раз', n > 0 ? 'fa-x-twitter' : 'fa-circle-exclamation');
         } catch (e) {
             console.error('[GlassPhone] tw feed failed:', e);
@@ -2567,7 +2567,7 @@ function renderTw(screen) {
         genBusy = true; render();
         try {
             const n = await refreshFeed('tw');
-            toast(n > 0 ? `Лента пересобрана: ${n}` : 'Не получилось — попробуй ещё раз', n > 0 ? 'fa-x-twitter' : 'fa-circle-exclamation');
+            toast(n > 0 ? `Feed rebuilt: ${n}` : 'Could not do it. Try again', n > 0 ? 'fa-x-twitter' : 'fa-circle-exclamation');
         } catch (e) {
             toast(`Не получилось: ${String(e?.message || e).slice(0, 60)}`, 'fa-circle-exclamation');
         } finally {
@@ -2653,7 +2653,7 @@ function renderTwThread(screen) {
             const n = await generateTweetComments(t);
             if (t.ak === 'user') await finalizeSocialPost('twitter', t);
             if (!n) toast('Не получилось — попробуй ещё раз', 'fa-circle-exclamation');
-            if (t.ak === 'user') logNewReplies('твитом', t.text, t.replies, before);
+            if (t.ak === 'user') logNewReplies('tweet', t.text, t.replies, before);
         } catch (e) {
             console.error('[GlassPhone] tw comments failed:', e);
             toast('Ошибка генерации', 'fa-circle-exclamation');
@@ -2694,9 +2694,9 @@ function renderTwThread(screen) {
             await generateTweetComments(t);
             // Журнал: её ответ + значимые ответы одной строкой
             const added = (t.replies || []).slice(beforeGen).filter(r => r.ak !== 'user');
-            const cparts = added.map(r => `${r.author || 'Аккаунт'}: «${String(r.text || '').slice(0, 120)}»`);
-            let line = `${getUserName()} отвечает под твитом ${t.author} («${String(t.text).slice(0, 50)}»): «${v}»`;
-            if (cparts.length) line += ` — ответы: ${cparts.join('; ')}`;
+            const cparts = added.map(r => `${r.author || 'An account'}: "${String(r.text || '').slice(0, 120)}"`);
+            let line = `${getUserName()} replies under ${t.author}'s tweet ("${String(t.text).slice(0, 50)}"): "${v}"`;
+            if (cparts.length) line += ` — replies: ${cparts.join('; ')}`;
             logSocialToChat(line);
         } catch (e) {
             console.error('[GlassPhone] author reply failed:', e);
@@ -2756,9 +2756,9 @@ function bindDescEdit(screen, p) {
 function logNewReplies(kindLabel, postText, arr, beforeLen) {
     const added = (arr || []).slice(beforeLen).filter(r => r.ak !== 'user');
     if (!added.length) return;
-    let line = `под её ${kindLabel}${postText ? ` («${String(postText).slice(0, 80)}»)` : ''}`;
-    const parts = added.map(c => `${c.author || 'Аккаунт'}: «${String(c.text || '').trim()}»`);
-    line += ` прокомментировали: ${parts.join('; ')}`;
+    let line = `Under ${getUserName()}'s ${kindLabel}${postText ? ` ("${String(postText).slice(0, 80)}")` : ''}`;
+    const parts = added.map(c => `${c.author || 'An account'}: "${String(c.text || '').trim()}"`);
+    line += ` people commented: ${parts.join('; ')}`;
     logSocialToChat(line);
 }
 // Доступна ли генерация картинок (кэш; уточняется асинхронно при первом рендере инсты)
@@ -2967,7 +2967,7 @@ function renderIg(screen) {
         genBusy = true; render();
         try {
             const n = await generateIgFeed();
-            logFeedDigest('лента Instagram', getIgPosts().filter(p => p.ak !== 'user').slice(0, n));
+            logFeedDigest('Instagram feed', getIgPosts().filter(p => p.ak !== 'user').slice(0, n));
             toast(n > 0 ? `Новых постов: ${n}` : 'Не получилось — попробуй ещё раз', n > 0 ? 'fa-instagram' : 'fa-circle-exclamation');
         } catch (e) {
             console.error('[GlassPhone] ig feed failed:', e);
@@ -2984,7 +2984,7 @@ function renderIg(screen) {
         genBusy = true; render();
         try {
             const n = await refreshFeed('ig');
-            toast(n > 0 ? `Лента пересобрана: ${n}` : 'Не получилось — попробуй ещё раз', n > 0 ? 'fa-instagram' : 'fa-circle-exclamation');
+            toast(n > 0 ? `Feed rebuilt: ${n}` : 'Could not do it. Try again', n > 0 ? 'fa-instagram' : 'fa-circle-exclamation');
         } catch (e) {
             toast(`Не получилось: ${String(e?.message || e).slice(0, 60)}`, 'fa-circle-exclamation');
         } finally {
@@ -3070,7 +3070,7 @@ function renderIgView(screen) {
             const n = await generateIgComments(p);
             if (p.ak === 'user') await finalizeSocialPost('instagram', p);
             if (!n) toast('Не получилось — попробуй ещё раз', 'fa-circle-exclamation');
-            if (p.ak === 'user') logNewReplies('фото в Instagram', p.caption || p.imgDesc, p.comments, before);
+            if (p.ak === 'user') logNewReplies('Instagram photo', p.caption || p.imgDesc, p.comments, before);
         } catch (e) {
             console.error('[GlassPhone] ig comments failed:', e);
             toast('Ошибка генерации', 'fa-circle-exclamation');
@@ -3108,9 +3108,9 @@ function renderIgView(screen) {
             await generateIgComments(p);
             // Журнал: её коммент + значимые ответы
             const added = (p.comments || []).slice(beforeGen).filter(c => c.ak !== 'user');
-            const cparts = added.map(c => `${c.author || 'Аккаунт'}: «${String(c.text || '').slice(0, 120)}»`);
-            let line = `${getUserName()} прокомментировала пост ${p.author} в Instagram: «${v}»`;
-            if (cparts.length) line += ` — ответы: ${cparts.join('; ')}`;
+            const cparts = added.map(c => `${c.author || 'An account'}: "${String(c.text || '').slice(0, 120)}"`);
+            let line = `${getUserName()} commented on ${p.author}'s Instagram post: "${v}"`;
+            if (cparts.length) line += ` — replies: ${cparts.join('; ')}`;
             logSocialToChat(line);
         } catch (e) {
             console.error('[GlassPhone] ig author reply failed:', e);
@@ -3261,7 +3261,7 @@ function renderIgNewStory(screen) {
         // Журнал: в чат уходит описание, а не сам снимок. Если фото выбрано,
         // а описания нет — ждём его от vision-запроса с реакциями ниже
         const logStory = (d) => logSocialToChat(
-            `${getUserName()} выкладывает сторис в Instagram${d ? ` (на фото: ${d})` : ''}${caption ? `, текст: «${caption}»` : ''} — исчезнет через 24 часа`,
+            `${getUserName()} posts an Instagram story${d ? ` (photo shows: ${d})` : ''}${caption ? `, text: "${caption}"` : ''} — it disappears in 24 hours`,
         );
         const waitDesc = !!story.image && !desc;
         if (!waitDesc) logStory(desc);
@@ -3400,7 +3400,7 @@ function renderIgStory(screen) {
         e.stopPropagation();
         const on = toggleStoryLike(st);
         render();
-        if (on) toast(`Нравится: сторис ${authorName}`, 'fa-heart');
+        if (on) toast(`Liked ${authorName}'s story`, 'fa-heart');
     });
 }
 
@@ -3453,7 +3453,7 @@ function renderIgNew(screen) {
         clearDraft('gp-ig-desc'); clearDraft('gp-ig-caption');
         const post = postIg({ image: _igDraftImage, imgDesc: desc, caption });
         const ad = attachActiveAd('instagram', post);
-        if (ad) toast(`Реклама ${ad.brand} опубликована`, 'fa-star');
+        if (ad) toast(`Ad for ${ad.brand} published`, 'fa-star');
         _igDraftImage = null;
         updatePhoneInjection(); // персонажи «видят» пост юзера
         currentPostId = post.id;
@@ -3476,7 +3476,7 @@ function renderIgNew(screen) {
                 // описание кадра, переписываем её с ним
                 logIgPost(post);
                 applyChatHiding();
-                logNewReplies('фото в Instagram', post.caption || post.imgDesc, post.comments, before);
+                logNewReplies('Instagram photo', post.caption || post.imgDesc, post.comments, before);
                 await finalizeSocialPost('instagram', post);
             } catch (e) {
                 console.error('[GlassPhone] auto-comments failed:', e);
@@ -3617,7 +3617,7 @@ function renderOfView(screen) {
             const before = (p.comments || []).length;
             const n = await generateOfComments(p);
             if (!n) toast('Не получилось — попробуй ещё раз', 'fa-circle-exclamation');
-            logNewReplies('приватным OnlyFans-постом', p.caption || p.imgDesc, p.comments, before);
+            logNewReplies('private OnlyFans post', p.caption || p.imgDesc, p.comments, before);
         } catch (e) {
             console.error('[GlassPhone] of comments failed:', e);
             toast('Ошибка генерации', 'fa-circle-exclamation');
@@ -3720,7 +3720,7 @@ function renderOfNew(screen) {
                 // Сам пост в журнал пишет postOf — с меткой, чтобы строка
                 // ушла вместе с постом. Здесь остаются только отклики фанатов.
                 applyChatHiding();
-                logNewReplies('приватным OnlyFans-постом', post.caption || post.imgDesc, post.comments, before);
+                logNewReplies('private OnlyFans post', post.caption || post.imgDesc, post.comments, before);
             } catch (e) {
                 console.error('[GlassPhone] of auto-comments failed:', e);
                 toast(`Реакции не сгенерились: ${String(e?.message || e).slice(0, 80)}`, 'fa-circle-exclamation');
@@ -3921,7 +3921,7 @@ function renderBankLoan(screen) {
             ? Math.round(amount * mr * Math.pow(1 + mr, months) / (Math.pow(1 + mr, months) - 1))
             : Math.round(amount / months));
         const el = screen.querySelector('#gp-loan-preview');
-        if (el) el.textContent = amount > 0 ? `Платёж ~${fmtMoney(monthly)}/мес · всего вернёшь ~${fmtMoney(monthly * months)}` : '';
+        if (el) el.textContent = amount > 0 ? `Payment ~${fmtMoney(monthly)}/mo · you will repay ~${fmtMoney(monthly * months)} in total` : '';
     };
     ['gp-loan-amount', 'gp-loan-months', 'gp-loan-rate'].forEach(id => screen.querySelector('#' + id)?.addEventListener('input', preview));
     screen.querySelector('#gp-loan-take')?.addEventListener('click', () => {
@@ -4410,8 +4410,8 @@ function flushCasinoSession() {
     _casinoSession = null;
     if (!s || !s.spins) return;
     const net = s.won - s.wagered;
-    const outcome = net > 0 ? `в плюсе на ${fmtMoney(net)}` : net < 0 ? `в минусе на ${fmtMoney(-net)}` : 'вышла в ноль';
-    logSocialToChat(`${getUserName()} играет в онлайн-казино с телефона: ставок на ${fmtMoney(s.wagered)} (${s.spins} раунд.), итог — ${outcome}.`);
+    const outcome = net > 0 ? `up ${fmtMoney(net)}` : net < 0 ? `down ${fmtMoney(-net)}` : 'broke even';
+    logSocialToChat(`${getUserName()} plays an online casino on their phone: wagered ${fmtMoney(s.wagered)} (${s.spins} rounds), result: ${outcome}.`);
     applyChatHiding();
 }
 let _casinoBusy = false;
@@ -4460,13 +4460,13 @@ function renderCasino(screen) {
     const st = casinoStats();
     const last = _casinoLast;
     const slotResult = last?.kind === 'slots'
-        ? (last.win > 0 ? `Выигрыш ${fmtMoney(last.win)}` : 'Комбинация не сыграла')
+        ? (last.win > 0 ? `Won ${fmtMoney(last.win)}` : 'Комбинация не сыграла')
         : 'Собери три одинаковых символа';
     const rouletteResult = last?.kind === 'roulette'
-        ? `Выпало ${last.result} · ${last.win > 0 ? `выигрыш ${fmtMoney(last.win)}` : 'ставка не сыграла'}`
+        ? `Rolled ${last.result} · ${last.win > 0 ? `won ${fmtMoney(last.win)}` : 'bet lost'}`
         : 'Выбери ставку и запусти колесо';
     const rouletteBetLabel = _casinoRouletteBet.type === 'num'
-        ? `Число ${_casinoRouletteBet.number} · ×36`
+        ? `Number ${_casinoRouletteBet.number} · ×36`
         : `${_casinoRouletteBet.type === 'red' ? 'Красное' : 'Чёрное'} · ×2`;
 
     setHtmlKeepScroll(screen, '.gp-casino-scroll', `
@@ -4550,7 +4550,7 @@ function renderCasino(screen) {
         const r = spinSlots(bet); if (!r) return;
         casinoTrack(r.bet, r.win);
         if (r.mult >= 20) {
-            logSocialToChat(`${getUserName()} сорвала куш в онлайн-казино: ${fmtMoney(r.win)} одним спином (слоты, ×${r.mult})!`);
+            logSocialToChat(`${getUserName()} hit a jackpot in an online casino: ${fmtMoney(r.win)} in one spin (slots, x${r.mult})!`);
             applyChatHiding();
         }
         _casinoBusy = true;
@@ -4581,7 +4581,7 @@ function renderCasino(screen) {
         const r = spinRoulette(bet, _casinoRouletteBet.type, _casinoRouletteBet.number); if (!r) return;
         casinoTrack(r.bet, r.win);
         if (_casinoRouletteBet.type === 'num' && r.win > 0) {
-            logSocialToChat(`${getUserName()} сорвала куш в онлайн-казино: угадала число ${r.result} в рулетке и взяла ${fmtMoney(r.win)} (×36)!`);
+            logSocialToChat(`${getUserName()} hit a jackpot in an online casino: guessed the number ${r.result} in roulette and won ${fmtMoney(r.win)} (x36)!`);
             applyChatHiding();
         }
         const wheel = screen.querySelector('#gp-casino-wheel');
@@ -4598,7 +4598,7 @@ function renderCasino(screen) {
             _casinoLast = { kind: 'roulette', ...r };
             _casinoBusy = false;
             if (currentScreen === 'casino') render();
-            toast(r.win > 0 ? `Выпало ${r.result} — выигрыш ${fmtMoney(r.win)}!` : `Выпало ${r.result}`, r.win > 0 ? 'fa-dice' : 'fa-circle-dot');
+            toast(r.win > 0 ? `Rolled ${r.result}: you won ${fmtMoney(r.win)}!` : `Rolled ${r.result}`, r.win > 0 ? 'fa-dice' : 'fa-circle-dot');
         }, 3300);
     });
 }
@@ -5086,7 +5086,7 @@ function renderMyStream(screen) {
                 <button class="gp-iconbtn" id="gp-back">${ic('fa-chevron-left')}</button>
                 <div class="gp-twch-head-title">
                     <b>${esc(my.title)}</b>
-                    <span>${esc(getTwitchNick())} · ${esc(my.category)}${my.donTotal ? ` · донаты ${esc(fmtMoney(my.donTotal))}` : ''}</span>
+                    <span>${esc(getTwitchNick())} · ${esc(my.category)}${my.donTotal ? ` · donations ${esc(fmtMoney(my.donTotal))}` : ''}</span>
                 </div>
                 <button class="gp-twch-nickbtn" id="gp-st-nick" title="Изменить ник на Твиче">${ic('fa-pen')}</button>
                 <span class="gp-twch-eye">${ic('fa-user')} ${my.viewers}</span>
@@ -5379,7 +5379,7 @@ function renderTinProfile(screen) {
                 <button class="gp-iconbtn" id="gp-back">${ic('fa-chevron-left')}</button>
                 <div class="gp-thread-title">
                     <div class="gp-row-name">${esc(p.name)}</div>
-                    <div class="gp-thread-number">${p.age} · ${p.dist} км от тебя${p.known ? ' · вы знакомы' : ''}</div>
+                    <div class="gp-thread-number">${p.age} · ${p.dist} km away${p.known ? ' · you know each other' : ''}</div>
                 </div>
                 <span style="width:32px"></span>
             </div>
@@ -5425,7 +5425,7 @@ function renderTinProfile(screen) {
     });
     screen.querySelector('#gp-tin-write')?.addEventListener('click', () => openTinderThread(p));
     screen.querySelector('#gp-tin-number')?.addEventListener('click', () => {
-        if (!confirm(`Дать ${p.name.split(' ')[0]} свой номер?\nПереписка переедет в «Сообщения».`)) return;
+        if (!confirm(`Give ${p.name.split(' ')[0]} your number?\nThe conversation moves to Messages.`)) return;
         giveNumberTo(p.id);
         applyChatHiding();
         updatePhoneInjection();
@@ -5482,7 +5482,7 @@ function renderTinMatches(screen) {
             ${avatarHtml(m.name, m.image, 'gp-tin-matchava')}
             <span class="gp-tin-matchbody">
                 <b>${esc(m.name.split(' ')[0])}, ${m.age}</b>
-                <span>${esc(m.job || '')}${m.irl ? ' · знакомы вживую' : ''}</span>
+                <span>${esc(m.job || '')}${m.irl ? ' · met in person' : ''}</span>
             </span>
             ${m.opened ? '' : '<span class="gp-tin-new">new</span>'}
             <button class="gp-iconbtn gp-danger" data-tindel="${esc(m.id)}" title="Убрать мэтч">${ic('fa-xmark')}</button>
@@ -6083,7 +6083,7 @@ function renderChannels(screen) {
             ${found.length ? `<div class="gp-chan-section">Можно подписаться</div>${found.map(row).join('')}` : ''}
             ${!subs.length && !found.length && !people.length ? `
                 <div class="gp-empty"><div class="gp-empty-icon">${ic('fa-paper-plane')}</div>
-                <div class="gp-empty-text">Поиск соберёт каналы этого города и мира,<br>а ${ic('fa-user-plus')} заведёт канал знакомого</div></div>` : ''}
+                <div class="gp-empty-text">The search finds channels from this town and the world,<br>and ${ic('fa-user-plus')} adds a friend's channel</div></div>` : ''}
         </div>`);
 
     screen.querySelector('#gp-back')?.addEventListener('click', () => goto('home'));
@@ -6136,13 +6136,13 @@ function renderChannels(screen) {
             close();
             chanBusyRun(async () => {
                 const gen = await generatePersonChannel(who);
-                if (!gen || !gen.name) throw new Error(`${who} не ведёт канал — попробуй ещё раз`);
+                if (!gen || !gen.name) throw new Error(`${who} does not run a channel. Try again`);
                 const ch = addPersonChannel(who, gen);
                 _chanId = ch.id;
                 updatePhoneInjection();
                 applyChatHiding();
                 goto('chan');
-                toast(`Канал ${who} добавлен`, 'fa-paper-plane');
+                toast(`Channel ${who} added`, 'fa-paper-plane');
             });
         }));
     });
@@ -6150,7 +6150,7 @@ function renderChannels(screen) {
         const arr = await generateChannels(allChannels().map(x => x.name));
         const n = addFoundChannels(arr);
         if (!n) throw new Error('Каналов не нашлось — попробуй ещё раз');
-        toast(`Найдено каналов: ${n}`, 'fa-paper-plane');
+        toast(`Channels found: ${n}`, 'fa-paper-plane');
     }));
 }
 
@@ -6245,7 +6245,7 @@ function renderChannel(screen) {
             if (!confirm('Удалить свой канал вместе со всеми постами?')) return;
             deleteMyChannel();
         } else {
-            if (!confirm(`Убрать канал «${ch.name}» из телефона?`)) return;
+            if (!confirm(`Remove the channel "${ch.name}" from the phone?`)) return;
             deleteChannel(ch.id);
         }
         updatePhoneInjection();
@@ -6303,7 +6303,7 @@ function renderChannel(screen) {
             if (delta) addSubs(ch, delta);
             saveMeta();
             // Журнал: описание фото уже готово, сам снимок в чат не уходит
-            logSocialToChat(`${getUserName()} публикует пост в своём канале «${ch.name}»${post.text ? `: «${post.text.slice(0, 300)}»` : ''}${post.imgDesc ? ` (на фото: ${post.imgDesc})` : ''}. Подписчиков: ${ch.subs}.`);
+            logSocialToChat(`${getUserName()} posts in their channel "${ch.name}"${post.text ? `: "${post.text.slice(0, 300)}"` : ''}${post.imgDesc ? ` (photo shows: ${post.imgDesc})` : ''}. Subscribers: ${ch.subs}.`);
             applyChatHiding();
             // Личка от тех, кто не стал писать при всех
             for (const dm of (Array.isArray(r.dms) ? r.dms : []).slice(0, 2)) {
@@ -6315,7 +6315,7 @@ function renderChannel(screen) {
                 });
             }
             updatePhoneInjection();
-            toast(`Пост опубликован${delta ? ` · ${delta > 0 ? '+' : ''}${delta} подписчиков` : ''}`, 'fa-paper-plane');
+            toast(`Post published${delta ? ` · ${delta > 0 ? '+' : ''}${delta} followers` : ''}`, 'fa-paper-plane');
         });
     });
 }
@@ -6617,7 +6617,7 @@ function renderChanPost(screen) {
             ? await generateAnonComments(ch.name, post)
             : await generateChannelComments(ch, post), { channel: ch });
         if (!n) throw new Error('Обсуждение молчит — попробуй ещё раз');
-        toast(`Новых комментариев: ${n}`, 'fa-comment');
+        toast(`New comments: ${n}`, 'fa-comment');
     }));
 
     screen.querySelector('#gp-chan-send')?.addEventListener('click', async () => {
@@ -6630,8 +6630,8 @@ function renderChanPost(screen) {
         if (box) box.value = '';
         clearDraft('gp-chan-comment');
         logSocialToChat(replyTo
-            ? `${getUserName()} отвечает ${replyTo} в обсуждении канала «${ch.name}»: «${text}»`
-            : `${getUserName()} пишет в обсуждении канала «${ch.name}» (пост «${String(post.text || post.imgDesc || '').slice(0, 60)}»): «${text}»`);
+            ? `${getUserName()} replies to ${replyTo} in the discussion of the channel "${ch.name}": "${text}"`
+            : `${getUserName()} writes in the discussion of the channel "${ch.name}" (post "${String(post.text || post.imgDesc || '').slice(0, 60)}"): "${text}"`);
         applyChatHiding();
         render();
         await chanBusyRun(async () => {
@@ -6952,7 +6952,7 @@ async function deleteSmsFromChat(msg) {
         const ctx = SillyTavern.getContext();
         const chatMsg = ctx?.chat?.[msg.idx];
         if (!chatMsg || typeof chatMsg.mes !== 'string') {
-            logFail('удаление смс', `нет сообщения #${msg.idx}`);
+            logFail('SMS delete', `no message #${msg.idx}`);
             toast('Сообщение не найдено — история изменилась', 'fa-circle-exclamation');
             return false;
         }
@@ -6985,7 +6985,7 @@ async function deleteSmsFromChat(msg) {
             if (hit) { text = text.slice(0, hit.index) + text.slice(hit.index + hit[0].length); cut = true; }
         }
         if (!cut) {
-            logFail('удаление смс', 'тег не найден (правка/свайп?)');
+            logFail('SMS delete', 'tag not found (edit/swipe?)');
             toast('Не нашла это сообщение в истории', 'fa-circle-exclamation');
             return false;
         }
@@ -7001,12 +7001,12 @@ async function deleteSmsFromChat(msg) {
 
         if (!otherTags && !visible) {
             await removeChatMessage(ctx, msg.idx);
-            logOk('удаление смс', `сообщение #${msg.idx} целиком`);
+            logOk('SMS delete', `whole message #${msg.idx}`);
         } else {
             chatMsg.mes = text;
             invalidateChatCache();
             await saveChatConditional();
-            logOk('удаление смс', `тег в #${msg.idx}`);
+            logOk('SMS delete', `tag in #${msg.idx}`);
         }
         invalidateChatCache();
         return true;
@@ -7137,7 +7137,7 @@ async function doSend(key, opts = {}) {
                         await insertGhostReply(name, botMes);
                         photoHandled = true;
                     } else {
-                        console.warn('[GlassPhone] комбо-запрос не удался — ответ пойдёт через тихий путь без описания');
+                        console.warn('[GlassPhone] combo request failed, the reply will go through the quiet path without a description');
                     }
                 }
             } catch (e) {
