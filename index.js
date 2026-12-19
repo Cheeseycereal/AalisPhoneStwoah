@@ -76,6 +76,7 @@ function setupSettingsPanel() {
                 <label class="gp-settings-field"><span>Глубина инжекта</span><input type="number" id="gp-set-depth" class="text_pole gp-settings-number" min="0" max="100" step="1" value="${Math.max(0, Number(s.injectDepth) || 0)}"><small>0 — перед последним ходом</small></label>
                 <label class="gp-settings-field"><span>Макс. длина ответа</span><input type="number" id="gp-set-maxtokens" class="text_pole gp-settings-number" min="0" max="32000" step="256" value="${s.socialMaxTokens || 0}"><small>0 = авто</small></label>
                 <label class="gp-settings-field gp-settings-wide"><span>Профиль для соцсетей</span><span class="gp-settings-control-row"><select id="gp-set-profile" class="text_pole"></select><button class="menu_button gp-settings-icon-button" id="gp-profile-test" type="button" title="Проверить профиль (маленький запрос)" aria-label="Проверить профиль (маленький запрос)"><i class="fa-solid fa-plug-circle-check"></i></button></span></label>
+                <label class="gp-settings-field gp-settings-wide"><span>Photo captioning profile</span><span class="gp-settings-control-row"><select id="gp-set-capprofile" class="text_pole"></select><button class="menu_button gp-settings-icon-button" id="gp-cap-test" type="button" title="Test photo captioning (sends a tiny test picture)" aria-label="Test photo captioning (sends a tiny test picture)"><i class="fa-solid fa-image"></i></button></span><small>Only used to look at photos. Pick a vision model here (for example Gemini) and keep your regular model for writing. Leave on "Same as socials" if your main model can see images.</small></label>
                 <label class="gp-settings-field"><span>Контекст соцсетей</span><select id="gp-set-ctxmode" class="text_pole"><option value="rich" ${s.socialContextMode !== 'lite' ? 'selected' : ''}>История + лорбук + карточка бота</option><option value="lite" ${s.socialContextMode === 'lite' ? 'selected' : ''}>Изолированно (только срез чата)</option></select></label>
                 <label class="gp-settings-field"><span>Твой ник (@)</span><input type="text" id="gp-set-handle" class="text_pole" maxlength="21" placeholder="авто из имени"></label>
                 <label class="gp-settings-field"><span>Узнать автора анонимки</span><input type="number" id="gp-set-anonprice" class="text_pole gp-settings-number" min="0" step="100" value="${Number(s.anonRevealPrice) || 2500}"><small>цена первого имени, дальше растёт</small></label>
@@ -101,7 +102,7 @@ function setupSettingsPanel() {
                 </select></label>
                 <label class="gp-settings-field"><span>Image API endpoint</span><input type="text" id="gp-set-imgendpoint" class="text_pole" placeholder="https://..."></label>
                 <label class="gp-settings-field gp-settings-wide"><span>Image API key</span><input type="password" id="gp-set-imgkey" class="text_pole" placeholder="sk-..." autocomplete="new-password"></label>
-                <label class="gp-settings-field gp-settings-wide"><span>Модель картинок</span><span class="gp-settings-control-row"><input type="text" id="gp-set-imgmodel" class="text_pole" list="gp-imgmodels" placeholder="авто"><datalist id="gp-imgmodels"></datalist><button class="menu_button gp-settings-icon-button" id="gp-imgmodel-refresh" type="button" title="Загрузить список моделей" aria-label="Загрузить список моделей"><i class="fa-solid fa-rotate"></i></button></span></label>
+                <label class="gp-settings-field gp-settings-wide"><span>Модель картинок</span><span class="gp-settings-control-row"><input type="text" id="gp-set-imgmodel" class="text_pole" list="gp-imgmodels" placeholder="model id (required)"><datalist id="gp-imgmodels"></datalist><button class="menu_button gp-settings-icon-button" id="gp-imgmodel-refresh" type="button" title="Загрузить список моделей" aria-label="Загрузить список моделей"><i class="fa-solid fa-rotate"></i></button></span></label>
                 <label class="gp-settings-field gp-hidden" id="gp-imgcfg-row"><span>Картинко-расширение</span><select id="gp-set-imgcfg" class="text_pole"></select></label>
                 <label class="gp-settings-field"><span>Профиль картинко-расширения</span><select id="gp-set-imgprofile" class="text_pole"></select></label>
                 <label class="gp-settings-field"><span>Стиль картинок телефона</span><select id="gp-set-imgstyle" class="text_pole"></select></label>
@@ -155,9 +156,9 @@ function setupSettingsPanel() {
         const sel = $('#gp-set-imgcfg');
         const buckets = listImageBuckets();
         $('#gp-imgcfg-row').toggleClass('gp-hidden', buckets.length < 2);
-        sel.empty().append(`<option value="">Определять автоматически</option>`);
+        sel.empty().append(`<option value="">Detect automatically</option>`);
         for (const b of buckets) {
-            const note = b.ready ? (b.model || b.apiType) : 'не настроено';
+            const note = b.ready ? (b.model || b.apiType) : 'not configured';
             sel.append($('<option>').val(b.key).text(`${b.key} — ${note}`));
         }
         if (s.imageCfgKey && !buckets.some(b => b.key === s.imageCfgKey)) s.imageCfgKey = '';
@@ -432,15 +433,15 @@ function setupSettingsPanel() {
     // Чистка данных телефона В ЭТОМ ЧАТЕ: контакты, переписки, соцсети, банк,
     // магазин, дискорд, заметки. Настройки расширения не трогаем.
     $('#gp-wipe-chat').on('click', async function () {
-        if (!confirm('Стереть все данные телефона в ЭТОМ чате?\n\nУдалятся контакты, переписки, посты, банк, заказы, дискорд и заметки. Настройки расширения останутся.\n\nОтменить это будет нельзя.')) return;
+        if (!confirm('Erase ALL phone data in THIS chat?\n\nThis deletes contacts, conversations, posts, bank, orders, Discord and notes. The extension settings stay.\n\nThis cannot be undone.')) return;
         // Контакты и переписки строятся ИЗ ЧАТА: не убрав теги и строки
         // журнала из истории, телефон восстановит их при первом же скане
-        const alsoChat = confirm('Убрать следы и из самой истории чата?\n\nЭто удалит служебные строки «Событие мира» и скрытые теги телефона из реплик. Без этого контакты и переписки вернутся при следующем сканировании.\n\nСообщения ролевой не пострадают.');
+        const alsoChat = confirm('Also remove the traces from the chat history itself?\n\nThis deletes the service lines ("World event") and the hidden phone tags from messages. Without it, contacts and conversations come back on the next scan.\n\nThe roleplay messages themselves are not affected.');
         factoryReset({ settings: false, chatData: true });
         let note = '';
         if (alsoChat) {
             const { removed, cleaned } = await wipePhoneTraces();
-            note = ` · история: −${removed}, правок ${cleaned}`;
+            note = ` · history: -${removed}, ${cleaned} edits`;
         }
         resetIncomingCounters();
         updatePhoneInjection();
@@ -452,9 +453,9 @@ function setupSettingsPanel() {
 
     // Полный сброс: настройки + данные текущего чата
     $('#gp-factory-reset').on('click', async function () {
-        if (!confirm('Сбросить ВСЁ к заводскому состоянию?\n\nСлетят настройки расширения (тема, промпты, профили, язык) И данные телефона в этом чате.\n\nДанные в других чатах останутся — их чистить нужно там же, своей кнопкой.')) return;
+        if (!confirm('Reset EVERYTHING to factory state?\n\nThis wipes the extension settings (theme, prompts, profiles) AND the phone data in this chat.\n\nData in other chats stays. Clear it there with the same button.')) return;
         if (!confirm('Точно? Отменить это будет нельзя.')) return;
-        const alsoChat = confirm('Убрать следы и из самой истории чата?\n\nЭто удалит служебные строки «Событие мира» и скрытые теги телефона из реплик. Без этого контакты и переписки вернутся при следующем сканировании.\n\nСообщения ролевой не пострадают.');
+        const alsoChat = confirm('Also remove the traces from the chat history itself?\n\nThis deletes the service lines ("World event") and the hidden phone tags from messages. Without it, contacts and conversations come back on the next scan.\n\nThe roleplay messages themselves are not affected.');
         factoryReset({ settings: true, chatData: true });
         if (alsoChat) await wipePhoneTraces();
         saveSettingsDebounced();
@@ -511,6 +512,51 @@ function setupSettingsPanel() {
         }
     };
     fillProfiles();
+    // Photo captioning profile (a vision model that only describes photos)
+    const fillCapProfiles = () => {
+        const sel = document.getElementById('gp-set-capprofile');
+        if (!sel) return;
+        const cur = getSettings().captionProfileId || '';
+        let profiles = [];
+        try {
+            profiles = SillyTavern.getContext()?.extensionSettings?.connectionManager?.profiles || [];
+        } catch (e) { /* ignore */ }
+        sel.innerHTML = `<option value="">Same as socials</option>`
+            + profiles.map(p => `<option value="${p.id}" ${p.id === cur ? 'selected' : ''}>${$('<i>').text(p.name || p.id).html()}</option>`).join('');
+        const alive = profiles.some(p => p.id === cur);
+        sel.value = alive ? cur : '';
+        if (cur && !alive) {
+            getSettings().captionProfileId = '';
+            saveSettingsDebounced();
+        }
+    };
+    fillCapProfiles();
+    $('#gp-set-capprofile').on('mousedown', fillCapProfiles);
+    $('#gp-set-capprofile').on('change', function () {
+        getSettings().captionProfileId = this.value;
+        saveSettingsDebounced();
+    });
+    $('#gp-cap-test').on('click', async function () {
+        const btn = $(this);
+        btn.find('i').removeClass('fa-image').addClass('fa-spinner fa-spin');
+        try {
+            const mod = await import('./social.js');
+            const out = await mod.testCaptioning();
+            toast(`Captioning OK: "${out}"`, 'fa-check');
+        } catch (e) {
+            console.error('[GlassPhone] captioning test:', e);
+            toast(`Captioning failed: ${String(e?.message || e).slice(0, 160)}`, 'fa-circle-exclamation');
+        } finally {
+            btn.find('i').removeClass('fa-spinner fa-spin').addClass('fa-image');
+        }
+    });
+    // Photo problems found while generating (main model cannot see images, empty reply...)
+    if (!window._gpCapIssueBound) {
+        window._gpCapIssueBound = true;
+        window.addEventListener('gp-caption-issue', (ev) => {
+            try { toast(String(ev?.detail || 'Could not read the photo'), 'fa-image'); } catch (e) { /* ignore */ }
+        });
+    }
     // Профили могли добавиться позже — обновляем список при открытии выпадашки
     $('#gp-set-profile').on('mousedown', fillProfiles);
     $('#gp-set-profile').on('change', function () {
@@ -539,7 +585,7 @@ function setupSettingsPanel() {
             toast(`Профиль ОК: «${out}»`, 'fa-check');
         } catch (e) {
             const msg = String(e?.message || e).slice(0, 140);
-            console.error('[GlassPhone] проверка профиля:', e);
+            console.error('[GlassPhone] profile check:', e);
             toast(`Профиль не отвечает: ${msg}`, 'fa-circle-exclamation');
         } finally {
             btn.find('i').removeClass('fa-spinner fa-spin').addClass('fa-plug-circle-check');
@@ -569,34 +615,34 @@ jQuery(async () => {
             // Персонаж запостил из ролевой (теги tel:tweet / tel:insta) → в ленты + тост
             try {
                 const { tweets, posts } = harvestSocialTags();
-                if (tweets > 0) toast(`Новый твит в ленте`, 'fa-x-twitter');
-                if (posts > 0) toast(`Новый пост в Instagram`, 'fa-instagram');
+                if (tweets > 0) toast(`New tweet in the feed`, 'fa-x-twitter');
+                if (posts > 0) toast(`New Instagram post`, 'fa-instagram');
             } catch (e) { /* ignore */ }
             // Транзакции из ролевой (tel:bank) → баланс + тост
             try {
                 const n = harvestBankTags();
-                if (n > 0) toast(`Банк: ${n} ${n === 1 ? 'операция' : 'операции'} из ролевой`, 'fa-building-columns');
+                if (n > 0) toast(`Bank: ${n} transaction${n === 1 ? '' : 's'} from the roleplay`, 'fa-building-columns');
             } catch (e) { /* ignore */ }
             // Посты, которые ролевая опубликовала в каналах
             try {
                 const { n, names } = harvestChannelTags();
-                if (n > 0) toast(`Каналы: ${names.slice(0, 2).join(', ')}${names.length > 2 ? '…' : ''} · ${n} ${n === 1 ? 'новый пост' : 'новых постов'}`, 'fa-tower-broadcast');
+                if (n > 0) toast(`Channels: ${names.slice(0, 2).join(', ')}${names.length > 2 ? '…' : ''} · ${n} new post${n === 1 ? '' : 's'}`, 'fa-tower-broadcast');
             } catch (e) { /* ignore */ }
             // Анонимки из ролевой: сплетни и вопросы к ней через @
             try {
                 const n = harvestAnonTags();
-                if (n > 0) toast(`${ANON_NAME}: ${n} ${n === 1 ? 'новый пост' : 'новых постов'}`, 'fa-user-secret');
+                if (n > 0) toast(`${ANON_NAME}: ${n} new post${n === 1 ? '' : 's'}`, 'fa-user-secret');
             } catch (e) { /* ignore */ }
             // Её саму пробили — это надо сказать громко
             try {
                 for (const b of harvestAnonBust()) {
-                    toast(`${b.who} узнал, что анонимку писала ты`, 'fa-user-secret');
+                    toast(`${b.who} found out the anonymous post was yours`, 'fa-user-secret');
                 }
             } catch (e) { /* ignore */ }
             // Планы и даты, о которых договорились в сцене
             try {
                 const n = harvestPlanTags();
-                if (n > 0) toast(`В календарь: ${n}`, 'fa-calendar-check');
+                if (n > 0) toast(`Added to the calendar: ${n}`, 'fa-calendar-check');
             } catch (e) { /* ignore */ }
             notifyBankReminders();
             notifyDeliveries();   // курьер выехал / заказ приехал
