@@ -187,7 +187,7 @@ export function setMatchIrl(id, v) {
     m.irl = !!v;
     saveMeta();
     if (m.irl) {
-        logSocialToChat(`${getUserName()} и ${m.name} (знакомство из Тиндера) встретились вживую — дальше ${m.name} знает ${getUserName()} как обычного человека, а не по анкете.`, { priv: true });
+        logSocialToChat(`${getUserName()} and ${m.name} (who met on Tinder) met in person. From here on ${m.name} knows ${getUserName()} as a regular person, not from the profile.`, { priv: true });
     }
     return m.irl;
 }
@@ -203,7 +203,7 @@ export function giveNumberTo(id) {
         addManualContact(m.name, '');
         if (m.image) setContactAvatar(keyOf(m.name), m.image);
     } catch (e) { /* ignore */ }
-    logSocialToChat(`${getUserName()} даёт ${m.name} свой номер — дальше они пишут уже не в приложении, а в обычной переписке.`, { priv: true });
+    logSocialToChat(`${getUserName()} gives ${m.name} their number. From here on they text outside the app, in regular messages.`, { priv: true });
     return true;
 }
 
