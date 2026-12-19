@@ -14,15 +14,15 @@ export function getNews() {
 
 let _inflight = false;
 export async function refreshNews() {
-    if (_inflight) throw new Error('уже генерируется');
+    if (_inflight) throw new Error('already generating');
     _inflight = true;
     try {
         const n = getNews();
         const arr = await generateNewsFeed(n.items.slice(0, 12).map(x => x.title));
-        if (!Array.isArray(arr) || !arr.length) throw new Error('Лента не сгенерировалась — попробуй ещё раз');
+        if (!Array.isArray(arr) || !arr.length) throw new Error('The feed failed to generate. Try again');
         const fresh = arr.filter(it => it && it.title).slice(0, 10).map(it => ({
             id: genId(),
-            tag: String(it.tag || 'новости').slice(0, 26),
+            tag: String(it.tag || 'news').slice(0, 26),
             title: String(it.title).slice(0, 90),
             text: String(it.text || '').slice(0, 500),
             time: Date.now() - Math.floor(Math.random() * 4 * 3600 * 1000),
@@ -41,7 +41,7 @@ export async function refreshNews() {
 export function shareNews(id) {
     const it = getNews().items.find(x => x.id === id);
     if (!it) return false;
-    logSocialToChat(`${getUserName()} прочитала в новостях: «${it.title}» — ${it.text}`);
+    logSocialToChat(`${getUserName()} read in the news: "${it.title}" — ${it.text}`);
     return true;
 }
 
