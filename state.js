@@ -4,7 +4,7 @@ import { extension_settings, saveMetadataDebounced } from '../../../extensions.j
 export const EXT_NAME = 'glassphone';
 // Версия для сверки инстансов (ПК ↔ айфон): видна в настройках и в консоли.
 // БАМПАТЬ при каждом коммите вместе с manifest.json!
-export const GP_VERSION = '2.35.0';
+export const GP_VERSION = '2.36.0';
 const META_KEY = 'glassphone';
 
 // ── Глобальные настройки ──
@@ -23,6 +23,8 @@ const defaultSettings = () => ({
     // Профиль подключения для генерации соцсетей ('' = текущий API через generateRaw,
     // изолированно от пресета). Отдельный профиль дополнительно включает вижн.
     socialProfileId: '',
+    // Vision-capable connection profile used ONLY to look at photos ('' = same as the socials profile)
+    captionProfileId: '',
     // Префилл ответа: отдельное финальное assistant-сообщение с началом JSON.
     // Для несовместимых text-completion путей используется безопасная эмуляция.
     usePrefill: false,
