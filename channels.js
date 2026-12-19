@@ -24,7 +24,9 @@ export function myChannel() { return getChannels().mine; }
 // Канал есть всегда и не удаляется. Туда валятся сплетни города и вопросы
 // лично ей через @ник; автор поста скрыт, но его можно пробить за деньги.
 export const ANON_ID = 'anon';
-export const ANON_NAME = 'Подслушано';
+export const ANON_NAME = 'Overheard';
+// Old chats and saved tags still use the Russian name of this channel
+const ANON_NAME_LEGACY = 'Подслушано';
 
 export function anonEnabled() { return getSettings().anonChannel !== false; }
 
@@ -37,7 +39,7 @@ export function getAnonChannel() {
             mine: false,
             subscribed: true,
             name: ANON_NAME,
-            desc: 'Городские сплетни. Присылают анонимно',
+            desc: 'Town gossip. Sent in anonymously',
             subs: 4200 + Math.floor(Math.random() * 6000),
             posts: [],
             unread: 0,
@@ -48,6 +50,8 @@ export function getAnonChannel() {
         saveMeta();
     }
     const a = c.anon;
+    // Channels saved before the English rename keep the Russian name; refresh it
+    if (a.name === ANON_NAME_LEGACY) { a.name = ANON_NAME; a.desc = 'Town gossip. Sent in anonymously'; }
     if (!Array.isArray(a.posts)) a.posts = [];
     if (typeof a.reveals !== 'number') a.reveals = 0;
     a.id = ANON_ID;
@@ -123,7 +127,7 @@ export function addAnonPosts(arr, { fromTag = false } = {}) {
 export function postAnonAsUser(text, to = '') {
     const ch = getAnonChannel();
     const t = String(text || '').trim();
-    if (!t) throw new Error('Пустая анонимка');
+    if (!t) throw new Error('Empty anonymous post');
     const post = {
         id: genId(),
         anon: true,
@@ -141,7 +145,7 @@ export function postAnonAsUser(text, to = '') {
     ch.posts = [post, ...ch.posts].slice(0, 40);
     ch.lastPostAt = chatLen();
     saveMeta();
-    logSocialToChat(`${getUserName()} анонимно отправляет пост в «${ANON_NAME}»${post.to ? ` и адресует его ${post.to}` : ''}: «${post.text.slice(0, 400)}». В канале её имени не видно, но админ канала продаёт авторов — при желании это можно пробить.`, { priv: true });
+    logSocialToChat(`${getUserName()} anonymously sends a post to "${ANON_NAME}"${post.to ? ` addressed to ${post.to}` : ''}: "${post.text.slice(0, 400)}". Their name isn't shown in the channel, but the channel admin sells authors' identities, so it could be uncovered if someone pays.`, { priv: true });
     return post;
 }
 
@@ -170,11 +174,11 @@ function looksLikeName(v) {
 export function chargeAnonReveal(postId) {
     const ch = getAnonChannel();
     const post = ch.posts.find(p => p.id === postId);
-    if (!post) throw new Error('Пост не найден');
+    if (!post) throw new Error('Post not found');
     if (post.revealed) return 0;
-    if (post.byUser) throw new Error('Это твой собственный пост');
+    if (post.byUser) throw new Error('This is your own post');
     const price = anonRevealPrice();
-    if (getBank().balance < price) throw new Error('Не хватает денег на карте');
+    if (getBank().balance < price) throw new Error('Not enough money on the card');
     addTransaction({ amount: -price, label: `Anon post author in "${ANON_NAME}"`, category: 'анонимка', silent: true });
     post.revealed = true;
     post.revealPrice = price;
@@ -232,7 +236,7 @@ export function markChannelRead(id) {
 export function createMyChannel(name, desc) {
     const c = getChannels();
     const n = String(name || '').trim().slice(0, 60);
-    if (!n) throw new Error('Назови канал');
+    if (!n) throw new Error('Name the channel');
     c.mine = {
         id: genId(),
         mine: true,
@@ -245,7 +249,7 @@ export function createMyChannel(name, desc) {
         createdAt: Date.now(),
     };
     saveMeta();
-    logSocialToChat(`${getUserName()} заводит свой канал «${c.mine.name}»${c.mine.desc ? ` (${c.mine.desc})` : ''}`);
+    logSocialToChat(`${getUserName()} starts their own channel "${c.mine.name}"${c.mine.desc ? ` (${c.mine.desc})` : ''}`);
     return c.mine;
 }
 
@@ -255,7 +259,7 @@ export function deleteMyChannel() {
     const gone = c.mine;
     c.mine = null;
     saveMeta();
-    logSocialToChat(`${getUserName()} удаляет свой канал «${gone.name}»`);
+    logSocialToChat(`${getUserName()} deletes their channel "${gone.name}"`);
     return true;
 }
 
@@ -313,8 +317,8 @@ export function toggleSubscribe(id) {
     else { ch.subs = Math.max(0, ch.subs - 1); ch.unread = 0; }
     saveMeta();
     logSocialToChat(ch.subscribed
-        ? `${getUserName()} подписывается на канал «${ch.name}»`
-        : `${getUserName()} отписывается от канала «${ch.name}»`);
+        ? `${getUserName()} subscribes to the channel "${ch.name}"`
+        : `${getUserName()} unsubscribes from the channel "${ch.name}"`);
     return ch.subscribed;
 }
 
@@ -345,9 +349,9 @@ export function addChannelPosts(id, arr, { fromTag = false } = {}) {
 export function addPersonChannel(person, gen) {
     const c = getChannels();
     const who = String(person || '').trim();
-    if (!who) throw new Error('Выбери человека');
+    if (!who) throw new Error('Pick a person');
     if (c.list.some(x => x.person && keyOf(x.author) === keyOf(who))) {
-        throw new Error('Канал этого человека уже добавлен');
+        throw new Error('This person\'s channel is already added');
     }
     const ch = {
         id: genId(),
@@ -363,7 +367,7 @@ export function addPersonChannel(person, gen) {
     };
     c.list = [ch, ...c.list].slice(0, 14);
     saveMeta();
-    logSocialToChat(`${getUserName()} находит канал ${who} — «${ch.name}» — и подписывается`);
+    logSocialToChat(`${getUserName()} finds ${who}'s channel "${ch.name}" and subscribes`);
     return ch;
 }
 
@@ -388,8 +392,8 @@ export function clearChannelAvatar(id) {
 // ── Свой пост ──
 export function publishToMyChannel({ text = '', image = null, imgDesc = '', commentsOn = true }) {
     const ch = myChannel();
-    if (!ch) throw new Error('Сначала заведи канал');
-    if (!text.trim() && !image && !imgDesc.trim()) throw new Error('Пустой пост');
+    if (!ch) throw new Error('Create a channel first');
+    if (!text.trim() && !image && !imgDesc.trim()) throw new Error('Empty post');
     const post = {
         id: genId(),
         text: String(text).slice(0, 1200),
@@ -586,7 +590,7 @@ function applyChannelTag(j) {
     if (!name || (!text && !photo)) return null;
     // Модель может прислать анонимку обычным tel:chan — не плодим двойник
     // канала, а кладём пост туда, куда он и метил
-    if (anonEnabled() && keyOf(name) === keyOf(ANON_NAME)) {
+    if (anonEnabled() && (keyOf(name) === keyOf(ANON_NAME) || keyOf(name) === keyOf(ANON_NAME_LEGACY))) {
         return addAnonPosts([{ text, to: j.to, from: j.from || j.author }], { fromTag: true }) ? ANON_NAME : null;
     }
     const c = getChannels();
@@ -688,9 +692,9 @@ export function harvestAnonBust() {
             post.bustedAt = Date.now();
             hits.push({ who, text: post.text });
             logSocialToChat(
-                `${who} заплатил${/[аяь]$/i.test(who) ? 'а' : ''} админу «${ANON_NAME}» и узнал${/[аяь]$/i.test(who) ? 'а' : ''}, `
-                + `что анонимку «${post.text.slice(0, 160)}» отправил${/[аяь]$/i.test(getUserName()) ? 'а' : ''} ${getUserName()}. `
-                + `Теперь ${who} это знает — и может прийти с этим.`,
+                `${who} paid the "${ANON_NAME}" admin and found out `
+                + `that ${getUserName()} sent the anonymous post "${post.text.slice(0, 160)}". `
+                + `${who} knows it now, and may bring it up.`,
             );
         }
     }
@@ -760,7 +764,7 @@ export function anonInjectLine() {
     // Молчит давно — просим прямо. Мягкое «когда сюжет даст повод» модель
     // пропускает ходов сорок подряд, и канал стоит мёртвый.
     const silent = Math.max(0, chatLen() - (ch.lastPostAt || 0));
-    s += `[RULE — ANONYMOUS POST] Append at the END: <!--tel:anon:{"text":"the post exactly as the sender wrote it, no name","to":"@handle it is aimed at — omit if aimed at nobody","from":"who REALLY sent it: a NAME (a character from the story, or an invented «Имя Фамилия», plus who they are after a comma)"}-->. The "from" field is HIDDEN from {{user}}: never name the sender in visible prose, and never have a character admit it unprompted.\n`;
+    s += `[RULE — ANONYMOUS POST] Append at the END: <!--tel:anon:{"text":"the post exactly as the sender wrote it, no name","to":"@handle it is aimed at — omit if aimed at nobody","from":"who REALLY sent it: a NAME (a character from the story, or an invented «First Last», plus who they are after a comma)"}-->. The "from" field is HIDDEN from {{user}}: never name the sender in visible prose, and never have a character admit it unprompted.\n`;
     s += `WHAT COUNTS AS A REASON — any of these, and they happen constantly: something took place where strangers could see it (a street, a shop, a cafe, a stairwell, a workplace); somebody in town did something odd, shameful, generous or loud; a new person appeared; two people were seen together; a local business, a neighbour, a bus route or a dog caused a scandal; someone wants to ask or say a thing anonymously. It does NOT have to involve {{user}} — most posts are about other townspeople, named.\n`;
     if (silent >= 8) {
         s += `NOTE: nothing has been posted to «${ANON_NAME}» for ${silent} messages and the channel looks dead. Unless this scene is completely private and nothing public has happened at all, post ONE now — preferably about somebody other than {{user}}.\n`;
