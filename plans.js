@@ -14,7 +14,7 @@ function hash32(str) {
     return String(h);
 }
 
-export const PLAN_WHO = { user: 'я', char: 'он/она', both: 'вместе' };
+export const PLAN_WHO = { user: 'me', char: 'them', both: 'together' };
 
 export function getPlans() {
     const m = getMeta();
@@ -113,7 +113,7 @@ export function togglePlan(id) {
     saveMeta();
     if (p.done) {
         try {
-            logSocialToChat(`${getUserName()} отмечает в календаре выполненным: ${p.text}`, { priv: true });
+            logSocialToChat(`${getUserName()} marks a calendar item as done: ${p.text}`, { priv: true });
         } catch (e) { /* ignore */ }
     }
     return p.done;
