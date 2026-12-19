@@ -13,7 +13,7 @@
 import { getSettings } from './state.js';
 
 // Apps always allowed in every era (settings-adjacent and functional staples)
-const ALWAYS_ON = new Set(['appearance', 'notes']);
+const ALWAYS_ON = new Set(['appearance', 'notes', 'work']);
 
 export const ERAS = {
     modern: {
